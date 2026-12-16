@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import require_role
+from app.schedule_service import ScheduleOut, get_schedule, sync_child_schedule
 from app.schemas import ChildIn, ChildOut, ChildUpdate
 
 router = APIRouter(prefix="/children", tags=["children"])
@@ -43,6 +44,13 @@ def add_child(
             "regional": data.regional_vaccines_enabled,
         },
     ).mappings().one()
+    sync_child_schedule(
+        db,
+        row["child_id"],
+        row["date_of_birth"],
+        row["country_code"],
+        row["regional_vaccines_enabled"],
+    )
     db.commit()
     return dict(row)
 
@@ -80,6 +88,21 @@ def get_child(
     return dict(row)
 
 
+@router.get("/{child_id}/schedule", response_model=ScheduleOut)
+def child_schedule(
+    child_id: int,
+    user: dict = Depends(parent_only),
+    db: Session = Depends(get_db),
+):
+    owned = db.execute(
+        text("SELECT 1 FROM children WHERE child_id = :child_id AND parent_id = :parent_id"),
+        {"child_id": child_id, "parent_id": user["user_id"]},
+    ).first()
+    if owned is None:
+        raise not_found()
+    return get_schedule(db, child_id)
+
+
 @router.patch("/{child_id}", response_model=ChildOut)
 def edit_child(
     child_id: int,
@@ -104,6 +127,14 @@ def edit_child(
     if row is None:
         db.rollback()
         raise not_found()
+    if "date_of_birth" in changes or "regional_vaccines_enabled" in changes:
+        sync_child_schedule(
+            db,
+            row["child_id"],
+            row["date_of_birth"],
+            row["country_code"],
+            row["regional_vaccines_enabled"],
+        )
     db.commit()
     return dict(row)
 

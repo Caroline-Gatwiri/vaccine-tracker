@@ -1,0 +1,107 @@
+"""Schedule engine: pure functions, no database access.
+
+The rules arrive as data (rows of schedule_rules), so changing a dose age or
+adding a country needs no change to this file (NFR8).
+"""
+import calendar
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+KENYA_TZ = ZoneInfo("Africa/Nairobi")
+
+
+def today_in_kenya() -> date:
+    return datetime.now(KENYA_TZ).date()
+
+
+@dataclass(frozen=True)
+class Rule:
+    rule_id: int
+    vaccine_code: str
+    vaccine_name: str
+    category: str            # 'vaccine' or 'supplement'
+    dose_number: int
+    offset_value: int
+    offset_unit: str         # 'weeks' or 'months'
+    coverage: str            # 'national' or 'selected_areas'
+    status: str              # 'confirmed' or 'to_confirm'
+    min_interval_days: int | None = None
+    max_start_age_months: int | None = None
+
+
+@dataclass(frozen=True)
+class PlannedDose:
+    rule_id: int
+    vaccine_code: str
+    dose_number: int
+    due_date: date
+    status: str              # 'pending' or 'not_sure'
+
+
+def add_months(start: date, months: int) -> date:
+    """Same day of the month, moved forward; clamped to the last day of a short month."""
+    index = start.month - 1 + months
+    year = start.year + index // 12
+    month = index % 12 + 1
+    day = min(start.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+
+def due_date_for(dob: date, value: int, unit: str) -> date:
+    if unit == "weeks":
+        return dob + timedelta(weeks=value)
+    if unit == "months":
+        return add_months(dob, value)
+    raise ValueError(f"Unknown offset unit: {unit}")
+
+
+def plan_schedule(
+    dob: date,
+    rules: list[Rule],
+    regional_enabled: bool,
+    today: date,
+) -> list[PlannedDose]:
+    """The doses to generate for a child, sorted by due date.
+
+    - rules marked to_confirm are skipped
+    - selected_areas rules apply only when the regional flag is on
+    - a vaccine is skipped entirely once the child is past the latest start age
+      (max_start_age_months) set on any of its rules
+    - a dose already past due starts as not_sure (never assumed given or missed);
+      a dose due today or later starts as pending
+    """
+    applicable = [
+        r for r in rules
+        if r.status == "confirmed" and (r.coverage == "national" or regional_enabled)
+    ]
+
+    start_limit: dict[str, int] = {}
+    for r in applicable:
+        if r.max_start_age_months is not None:
+            current = start_limit.get(r.vaccine_code)
+            start_limit[r.vaccine_code] = (
+                r.max_start_age_months if current is None
+                else min(current, r.max_start_age_months)
+            )
+
+    planned = []
+    for r in applicable:
+        limit = start_limit.get(r.vaccine_code)
+        if limit is not None and today > add_months(dob, limit):
+            continue
+        due = due_date_for(dob, r.offset_value, r.offset_unit)
+        status = "not_sure" if due < today else "pending"
+        planned.append(PlannedDose(r.rule_id, r.vaccine_code, r.dose_number, due, status))
+
+    planned.sort(key=lambda p: (p.due_date, p.vaccine_code, p.dose_number))
+    return planned
+
+
+def classify(status: str, due_date: date, today: date) -> str:
+    """Which tab a dose belongs to: overdue, upcoming, given or not_sure."""
+    if status == "given":
+        return "given"
+    if status == "not_sure":
+        return "not_sure"
+    return "overdue" if due_date < today else "upcoming"
