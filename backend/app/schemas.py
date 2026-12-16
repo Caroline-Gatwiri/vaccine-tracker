@@ -1,10 +1,22 @@
+from datetime import date, datetime
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
+# "Today" for the date of birth check is today in Kenya, not on the server
+KENYA_TZ = ZoneInfo("Africa/Nairobi")
 
+
+def check_not_future(value: date) -> date:
+    if value > datetime.now(KENYA_TZ).date():
+        raise ValueError("Date of birth cannot be in the future")
+    return value
+
+
+# ---- accounts ----
 class RegisterIn(BaseModel):
     full_name: Name
     email: EmailStr
@@ -29,3 +41,47 @@ class UserOut(BaseModel):
     email: str
     role: str
     facility_id: int | None = None
+
+
+# ---- children ----
+class ChildIn(BaseModel):
+    name: Name
+    date_of_birth: date
+    sex: Literal["female", "male"] | None = None
+    regional_vaccines_enabled: bool = False
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def dob_not_future(cls, value: date) -> date:
+        return check_not_future(value)
+
+
+class ChildUpdate(BaseModel):
+    name: Name | None = None
+    date_of_birth: date | None = None
+    sex: Literal["female", "male"] | None = None
+    regional_vaccines_enabled: bool | None = None
+
+    @field_validator("name", "regional_vaccines_enabled")
+    @classmethod
+    def not_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def dob_ok(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return check_not_future(value)
+
+
+class ChildOut(BaseModel):
+    child_id: int
+    name: str
+    date_of_birth: date
+    sex: str | None = None
+    country_code: str
+    regional_vaccines_enabled: bool
+    created_at: datetime
