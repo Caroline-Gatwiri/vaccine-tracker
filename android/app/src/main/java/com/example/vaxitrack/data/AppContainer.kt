@@ -1,0 +1,30 @@
+package com.example.vaxitrack.data
+
+import android.content.Context
+import com.example.vaxitrack.BuildConfig
+import com.example.vaxitrack.data.api.ApiService
+import com.example.vaxitrack.data.api.AuthInterceptor
+import com.example.vaxitrack.data.local.TokenStore
+import com.example.vaxitrack.data.repository.AuthRepository
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+class AppContainer(context: Context) {
+    private val tokenStore = TokenStore(context)
+
+    private val okHttp = OkHttpClient.Builder()
+        .addInterceptor(AuthInterceptor(tokenStore))
+        .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+        .build()
+
+    private val api: ApiService = Retrofit.Builder()
+        .baseUrl(BuildConfig.API_BASE_URL)
+        .client(okHttp)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(ApiService::class.java)
+
+    val authRepository = AuthRepository(api, tokenStore)
+}

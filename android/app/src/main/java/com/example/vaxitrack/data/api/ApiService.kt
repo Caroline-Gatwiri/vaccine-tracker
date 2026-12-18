@@ -1,12 +1,16 @@
 package com.example.vaxitrack.data.api
 
-import okhttp3.ResponseBody
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 
 interface ApiService {
-    @GET("health")
-    suspend fun health(): ResponseBody
+    @POST("auth/register")
+    suspend fun register(@Body body: RegisterRequest): UserResponse
 
-    @GET("vaccines")
-    suspend fun vaccines(): ResponseBody
+    @POST("auth/login")
+    suspend fun login(@Body body: LoginRequest): TokenResponse
+
+    @GET("auth/me")
+    suspend fun me(): UserResponse
 }

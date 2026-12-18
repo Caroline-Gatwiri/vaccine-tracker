@@ -1,0 +1,45 @@
+package com.example.vaxitrack.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.example.vaxitrack.ui.auth.LoginScreen
+import com.example.vaxitrack.ui.auth.RegisterScreen
+import com.example.vaxitrack.ui.home.ParentHomeScreen
+import com.example.vaxitrack.ui.home.ProviderHomeScreen
+
+@Composable
+fun AppNavigation(
+    startRoute: String,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val nav = rememberNavController()
+    val logout = {
+        onLogout()
+        nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
+    }
+
+    NavHost(navController = nav, startDestination = startRoute, modifier = modifier) {
+        composable(Routes.LOGIN) {
+            LoginScreen(
+                onLoggedIn = { role ->
+                    nav.navigate(routeFor(role)) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                },
+                onRegister = { nav.navigate(Routes.REGISTER) },
+            )
+        }
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                onRegistered = {
+                    nav.navigate(Routes.PARENT_HOME) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.PARENT_HOME) { ParentHomeScreen(onLogout = logout) }
+        composable(Routes.PROVIDER_HOME) { ProviderHomeScreen(onLogout = logout) }
+    }
+}
