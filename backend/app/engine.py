@@ -105,3 +105,43 @@ def classify(status: str, due_date: date, today: date) -> str:
     if status == "not_sure":
         return "not_sure"
     return "overdue" if due_date < today else "upcoming"
+
+
+
+@dataclass(frozen=True)
+class DoseState:
+    rule_id: int
+    vaccine_code: str
+    dose_number: int
+    nominal_due: date                 # date of birth plus the rule's offset
+    min_interval_days: int | None
+    status: str                       # 'pending', 'given' or 'not_sure'
+    administered_date: date | None
+
+
+def apply_intervals(doses: list[DoseState]) -> dict[int, date]:
+    """Due date of each dose after applying the minimum interval between doses.
+
+    Part B: a later dose is due at its normal age, or the minimum interval after
+    the previous dose of the same vaccine, whichever is later. The previous dose
+    counts from the date it was given. If it has not been given, it counts from
+    its own (adjusted) due date. Returns {rule_id: due_date}.
+    """
+    series: dict[str, list[DoseState]] = {}
+    for dose in doses:
+        series.setdefault(dose.vaccine_code, []).append(dose)
+
+    result: dict[int, date] = {}
+    for items in series.values():
+        items.sort(key=lambda d: d.dose_number)
+        reference: date | None = None
+        for dose in items:
+            due = dose.nominal_due
+            if dose.min_interval_days and reference is not None:
+                due = max(due, reference + timedelta(days=dose.min_interval_days))
+            result[dose.rule_id] = due
+            if dose.status == "given" and dose.administered_date is not None:
+                reference = dose.administered_date
+            else:
+                reference = due
+    return result

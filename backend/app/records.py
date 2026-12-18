@@ -10,7 +10,7 @@ from app.children import not_found
 from app.database import get_db
 from app.deps import require_role
 from app.engine import today_in_kenya
-from app.schedule_service import ScheduleOut, get_schedule
+from app.schedule_service import ScheduleOut, get_schedule, sync_child_schedule_by_id
 
 router = APIRouter(tags=["history"])
 
@@ -153,6 +153,8 @@ def set_history(
             existing[item.record_id]["due_date"],
             today,
         )
+    sync_child_schedule_by_id(db, child_id)
+
     db.commit()
     return get_schedule(db, child_id)
 
@@ -193,5 +195,7 @@ def change_record(
         record["due_date"],
         today,
     )
+    sync_child_schedule_by_id(db, record["child_id"])
+
     db.commit()
     return get_schedule(db, record["child_id"])

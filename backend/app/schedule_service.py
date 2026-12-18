@@ -4,7 +4,15 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.engine import Rule, classify, plan_schedule, today_in_kenya
+from app.engine import (
+    DoseState,
+    Rule,
+    apply_intervals,
+    classify,
+    due_date_for,
+    plan_schedule,
+    today_in_kenya,
+)
 
 
 class ScheduleItem(BaseModel):
@@ -68,37 +76,64 @@ def sync_child_schedule(
     """Make the child's vaccination_records match the rules (does not commit).
 
     - missing doses are added
-    - due dates are recalculated if the date of birth changed
     - doses that no longer apply are removed, unless they are marked given
       (a recorded dose is never deleted)
+    - due dates are recalculated from the date of birth and from the dates
+      earlier doses were given (minimum interval between doses)
     """
+    rules = {r.rule_id: r for r in load_rules(db, country_code)}
     planned = {
         p.rule_id: p
-        for p in plan_schedule(dob, load_rules(db, country_code), regional_enabled, today_in_kenya())
+        for p in plan_schedule(dob, list(rules.values()), regional_enabled, today_in_kenya())
     }
     existing = {
         row["rule_id"]: row
         for row in db.execute(
             text(
-                "SELECT record_id, rule_id, status, due_date "
+                "SELECT record_id, rule_id, status, due_date, administered_date "
                 "FROM vaccination_records WHERE child_id = :child_id"
             ),
             {"child_id": child_id},
         ).mappings()
     }
 
+    # Doses that will exist afterwards: everything planned, plus given doses
+    keep = set(planned) | {
+        rule_id for rule_id, record in existing.items() if record["status"] == "given"
+    }
+    states = []
+    for rule_id in keep:
+        rule = rules.get(rule_id)
+        if rule is None:
+            continue
+        if rule_id in planned:
+            nominal = planned[rule_id].due_date
+        else:
+            nominal = due_date_for(dob, rule.offset_value, rule.offset_unit)
+        record = existing.get(rule_id)
+        states.append(
+            DoseState(
+                rule_id=rule_id,
+                vaccine_code=rule.vaccine_code,
+                dose_number=rule.dose_number,
+                nominal_due=nominal,
+                min_interval_days=rule.min_interval_days,
+                status=record["status"] if record else planned[rule_id].status,
+                administered_date=record["administered_date"] if record else None,
+            )
+        )
+    due_dates = apply_intervals(states)
+
     for rule_id, record in existing.items():
-        plan = planned.get(rule_id)
-        if plan is None:
-            if record["status"] != "given":
-                db.execute(
-                    text("DELETE FROM vaccination_records WHERE record_id = :id"),
-                    {"id": record["record_id"]},
-                )
-        elif record["due_date"] != plan.due_date:
+        if rule_id not in keep:
+            db.execute(
+                text("DELETE FROM vaccination_records WHERE record_id = :id"),
+                {"id": record["record_id"]},
+            )
+        elif rule_id in due_dates and record["due_date"] != due_dates[rule_id]:
             db.execute(
                 text("UPDATE vaccination_records SET due_date = :due WHERE record_id = :id"),
-                {"due": plan.due_date, "id": record["record_id"]},
+                {"due": due_dates[rule_id], "id": record["record_id"]},
             )
 
     for rule_id, plan in planned.items():
@@ -111,10 +146,28 @@ def sync_child_schedule(
                 {
                     "child_id": child_id,
                     "rule_id": rule_id,
-                    "due": plan.due_date,
+                    "due": due_dates[rule_id],
                     "status": plan.status,
                 },
             )
+
+
+def sync_child_schedule_by_id(db: Session, child_id: int) -> None:
+    """Same as sync_child_schedule, reading the child's details from the database."""
+    child = db.execute(
+        text(
+            "SELECT date_of_birth, country_code, regional_vaccines_enabled "
+            "FROM children WHERE child_id = :child_id"
+        ),
+        {"child_id": child_id},
+    ).mappings().one()
+    sync_child_schedule(
+        db,
+        child_id,
+        child["date_of_birth"],
+        child["country_code"],
+        child["regional_vaccines_enabled"],
+    )
 
 
 SOURCE_LABELS = {"parent": "parent-reported", "provider": "provider-recorded"}
