@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.vaxitrack.ui.navigation.AppNavigation
 import com.example.vaxitrack.ui.navigation.SessionViewModel
 import com.example.vaxitrack.ui.theme.VaxiTrackTheme
+import androidx.compose.foundation.layout.consumeWindowInsets
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +39,7 @@ class MainActivity : ComponentActivity() {
                         AppNavigation(
                             startRoute = route,
                             onLogout = sessionVm::logout,
-                            modifier = Modifier.padding(innerPadding),
+                            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                         )
                     }
                 }

@@ -27,6 +27,7 @@ fun LoginScreen(
 
     Column(
         modifier = Modifier
+            .imePadding()
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
