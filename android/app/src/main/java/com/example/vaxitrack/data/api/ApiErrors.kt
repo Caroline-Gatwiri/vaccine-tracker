@@ -34,3 +34,5 @@ private fun httpMessage(e: HttpException): String {
         else -> "Server error (${e.code()})."
     }
 }
+
+fun Throwable.isUnauthorized(): Boolean = this is HttpException && code() == 401

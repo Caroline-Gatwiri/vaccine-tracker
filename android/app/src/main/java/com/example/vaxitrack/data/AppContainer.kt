@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import com.example.vaxitrack.data.repository.ChildrenRepository
 
 class AppContainer(context: Context) {
     private val tokenStore = TokenStore(context)
@@ -27,4 +28,5 @@ class AppContainer(context: Context) {
         .create(ApiService::class.java)
 
     val authRepository = AuthRepository(api, tokenStore)
+    val childrenRepository = ChildrenRepository(api)
 }

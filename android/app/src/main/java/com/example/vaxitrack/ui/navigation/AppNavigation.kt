@@ -7,7 +7,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.vaxitrack.ui.auth.LoginScreen
 import com.example.vaxitrack.ui.auth.RegisterScreen
-import com.example.vaxitrack.ui.home.ParentHomeScreen
+import com.example.vaxitrack.ui.children.AddChildScreen
+import com.example.vaxitrack.ui.children.ChildrenListScreen
 import com.example.vaxitrack.ui.home.ProviderHomeScreen
 
 @Composable
@@ -39,7 +40,19 @@ fun AppNavigation(
                 onBack = { nav.popBackStack() },
             )
         }
-        composable(Routes.PARENT_HOME) { ParentHomeScreen(onLogout = logout) }
+        composable(Routes.PARENT_HOME) {
+            ChildrenListScreen(
+                onAddChild = { nav.navigate(Routes.ADD_CHILD) },
+                onLogout = logout,
+            )
+        }
+        composable(Routes.ADD_CHILD) {
+            AddChildScreen(
+                onDone = { nav.popBackStack() },
+                onBack = { nav.popBackStack() },
+                onSessionExpired = logout,
+            )
+        }
         composable(Routes.PROVIDER_HOME) { ProviderHomeScreen(onLogout = logout) }
     }
 }

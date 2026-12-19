@@ -5,6 +5,8 @@ object Routes {
     const val REGISTER = "register"
     const val PARENT_HOME = "parent_home"
     const val PROVIDER_HOME = "provider_home"
+
+    const val ADD_CHILD = "add_child"
 }
 
 fun routeFor(role: String?): String = when (role) {

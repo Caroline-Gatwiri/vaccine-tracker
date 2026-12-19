@@ -13,4 +13,10 @@ interface ApiService {
 
     @GET("auth/me")
     suspend fun me(): UserResponse
+
+    @GET("children")
+    suspend fun children(): List<ChildResponse>
+
+    @POST("children")
+    suspend fun addChild(@Body body: AddChildRequest): ChildResponse
 }
