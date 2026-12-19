@@ -14,6 +14,9 @@ app.include_router(account_router)
 app.include_router(children_router)
 app.include_router(records_router)
 
+@app.get("/")
+def root():
+    return {"service": "Vaccination Tracker API", "docs": "/docs", "health": "/health"}
 
 @app.get("/health")
 def health():
