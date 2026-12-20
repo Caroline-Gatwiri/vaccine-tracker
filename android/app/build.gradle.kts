@@ -25,13 +25,14 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/\"")
         }
         release {
-            buildConfigField("String", "API_BASE_URL", "\"https://example.invalid/\"")
+            buildConfigField("String", "API_BASE_URL", "\"https://vaccine-tracker-api-sno0.onrender.com/\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

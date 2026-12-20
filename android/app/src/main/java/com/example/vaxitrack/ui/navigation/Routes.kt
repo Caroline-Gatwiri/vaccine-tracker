@@ -7,6 +7,9 @@ object Routes {
     const val PROVIDER_HOME = "provider_home"
 
     const val ADD_CHILD = "add_child"
+
+    const val SCHEDULE = "schedule/{childId}"
+    fun scheduleFor(childId: Int) = "schedule/$childId"
 }
 
 fun routeFor(role: String?): String = when (role) {

@@ -11,11 +11,16 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import com.example.vaxitrack.data.repository.ChildrenRepository
+import java.util.concurrent.TimeUnit
+import com.example.vaxitrack.data.repository.ScheduleRepository
 
 class AppContainer(context: Context) {
     private val tokenStore = TokenStore(context)
 
     private val okHttp = OkHttpClient.Builder()
+        .connectTimeout(90, TimeUnit.SECONDS)
+        .readTimeout(90, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(AuthInterceptor(tokenStore))
         .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
         .build()
@@ -29,4 +34,6 @@ class AppContainer(context: Context) {
 
     val authRepository = AuthRepository(api, tokenStore)
     val childrenRepository = ChildrenRepository(api)
+
+    val scheduleRepository = ScheduleRepository(api)
 }

@@ -1,5 +1,6 @@
 package com.example.vaxitrack.ui.children
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,18 +15,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.vaxitrack.data.repository.Child
 import com.example.vaxitrack.ui.common.ageText
+import com.example.vaxitrack.ui.common.doseTitle
 import com.example.vaxitrack.ui.common.formatDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildrenListScreen(
     onAddChild: () -> Unit,
+    onOpenChild: (Int) -> Unit,
     onLogout: () -> Unit,
     viewModel: ChildrenListViewModel = viewModel(factory = ChildrenListViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    // Runs again whenever this screen comes back (for example after adding a child)
+    // Runs again whenever this screen comes back (after adding a child or marking doses)
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.sessionExpired) { if (state.sessionExpired) onLogout() }
 
@@ -67,7 +70,9 @@ fun ChildrenListScreen(
                     state.error?.let { message ->
                         item { Text(message, color = MaterialTheme.colorScheme.error) }
                     }
-                    items(state.children, key = { it.id }) { child -> ChildCard(child) }
+                    items(state.children, key = { it.id }) { child ->
+                        ChildCard(child, state.summaries[child.id]) { onOpenChild(child.id) }
+                    }
                 }
             }
         }
@@ -75,14 +80,23 @@ fun ChildrenListScreen(
 }
 
 @Composable
-private fun ChildCard(child: Child) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+private fun ChildCard(child: Child, summary: ChildSummary?, onClick: () -> Unit) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(child.name, style = MaterialTheme.typography.titleMedium)
             Text(ageText(child.dateOfBirth))
             Text("Born ${formatDate(child.dateOfBirth)}", style = MaterialTheme.typography.bodySmall)
             if (child.regionalVaccinesEnabled) {
                 Text("Regional vaccines on", style = MaterialTheme.typography.bodySmall)
+            }
+            summary?.let { s ->
+                if (s.overdue > 0) {
+                    Text("${s.overdue} overdue", color = MaterialTheme.colorScheme.error)
+                }
+                if (s.notSure > 0) {
+                    Text("${s.notSure} not sure", color = MaterialTheme.colorScheme.tertiary)
+                }
+                s.next?.let { Text("Next: ${doseTitle(it)}, ${formatDate(it.dueDate)}") }
             }
         }
     }

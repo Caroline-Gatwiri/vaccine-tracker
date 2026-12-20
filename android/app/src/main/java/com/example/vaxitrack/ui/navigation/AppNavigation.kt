@@ -10,6 +10,9 @@ import com.example.vaxitrack.ui.auth.RegisterScreen
 import com.example.vaxitrack.ui.children.AddChildScreen
 import com.example.vaxitrack.ui.children.ChildrenListScreen
 import com.example.vaxitrack.ui.home.ProviderHomeScreen
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.vaxitrack.ui.schedule.ScheduleScreen
 
 @Composable
 fun AppNavigation(
@@ -43,12 +46,24 @@ fun AppNavigation(
         composable(Routes.PARENT_HOME) {
             ChildrenListScreen(
                 onAddChild = { nav.navigate(Routes.ADD_CHILD) },
+                onOpenChild = { id -> nav.navigate(Routes.scheduleFor(id)) },
                 onLogout = logout,
             )
         }
         composable(Routes.ADD_CHILD) {
             AddChildScreen(
                 onDone = { nav.popBackStack() },
+                onBack = { nav.popBackStack() },
+                onSessionExpired = logout,
+            )
+        }
+        composable(
+            route = Routes.SCHEDULE,
+            arguments = listOf(navArgument("childId") { type = NavType.IntType }),
+        ) { entry ->
+            val childId = entry.arguments?.getInt("childId") ?: return@composable
+            ScheduleScreen(
+                childId = childId,
                 onBack = { nav.popBackStack() },
                 onSessionExpired = logout,
             )

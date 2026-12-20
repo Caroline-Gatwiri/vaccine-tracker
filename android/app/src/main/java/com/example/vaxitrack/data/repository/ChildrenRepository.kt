@@ -26,4 +26,6 @@ class ChildrenRepository(private val api: ApiService) {
 
     suspend fun add(name: String, dob: LocalDate, sex: String?, regional: Boolean): Child =
         api.addChild(AddChildRequest(name.trim(), dob.toString(), sex, regional)).toChild()
+
+    suspend fun get(id: Int): Child = api.child(id).toChild()
 }

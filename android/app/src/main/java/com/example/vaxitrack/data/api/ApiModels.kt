@@ -40,3 +40,34 @@ data class AddChildRequest(
     val sex: String?,
     @SerializedName("regional_vaccines_enabled") val regionalVaccinesEnabled: Boolean,
 )
+data class DoseResponse(
+    @SerializedName("record_id") val recordId: Int,
+    @SerializedName("vaccine_code") val vaccineCode: String,
+    @SerializedName("vaccine_name") val vaccineName: String,
+    val category: String,
+    @SerializedName("dose_number") val doseNumber: Int,
+    @SerializedName("due_date") val dueDate: String,
+    val status: String,
+    @SerializedName("administered_date") val administeredDate: String?,
+    val source: String?,
+)
+
+data class ScheduleResponse(
+    val overdue: List<DoseResponse>,
+    val upcoming: List<DoseResponse>,
+    val given: List<DoseResponse>,
+    @SerializedName("not_sure") val notSure: List<DoseResponse>,
+)
+
+data class HistoryItemRequest(
+    @SerializedName("record_id") val recordId: Int,
+    val state: String,
+    @SerializedName("administered_date") val administeredDate: String? = null,
+)
+
+data class HistoryRequest(val items: List<HistoryItemRequest>)
+
+data class RecordRequest(
+    val state: String,
+    @SerializedName("administered_date") val administeredDate: String? = null,
+)
