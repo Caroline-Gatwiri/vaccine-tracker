@@ -25,6 +25,8 @@ class ScheduleItem(BaseModel):
     status: str
     administered_date: date | None = None
     source: str | None = None          # 'parent-reported', 'provider-recorded' or None
+    batch_number: str | None = None
+    facility_name: str | None = None   # where a provider recorded the dose
 
 
 class ScheduleOut(BaseModel):
@@ -32,6 +34,7 @@ class ScheduleOut(BaseModel):
     upcoming: list[ScheduleItem]
     given: list[ScheduleItem]
     not_sure: list[ScheduleItem]
+
 
 
 def load_rules(db: Session, country_code: str) -> list[Rule]:
@@ -179,11 +182,13 @@ def get_schedule(db: Session, child_id: int) -> ScheduleOut:
             """
             SELECT rec.record_id, v.code AS vaccine_code, v.name AS vaccine_name,
                    v.category, r.dose_number, rec.due_date, rec.status,
-                   rec.administered_date, u.role AS recorded_by_role
+                                      rec.administered_date, u.role AS recorded_by_role,
+                   rec.batch_number, fa.name AS facility_name
             FROM vaccination_records rec
             JOIN schedule_rules r ON r.rule_id = rec.rule_id
             JOIN vaccines v ON v.vaccine_id = r.vaccine_id
             LEFT JOIN users u ON u.user_id = rec.recorded_by
+            LEFT JOIN facilities fa ON fa.facility_id = rec.facility_id
             WHERE rec.child_id = :child_id
             ORDER BY rec.due_date, v.code, r.dose_number
             """
@@ -204,6 +209,8 @@ def get_schedule(db: Session, child_id: int) -> ScheduleOut:
             status=row["status"],
             administered_date=row["administered_date"],
             source=SOURCE_LABELS.get(row["recorded_by_role"]),
+            batch_number=row["batch_number"],
+            facility_name=row["facility_name"],
         )
         groups[classify(row["status"], row["due_date"], today)].append(item)
     return ScheduleOut(**groups)

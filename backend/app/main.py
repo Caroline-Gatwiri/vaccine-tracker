@@ -8,6 +8,7 @@ from app.account import router as account_router
 from app.auth import router as auth_router
 from app.children import router as children_router
 from app.database import get_db
+from app.provider_doses import router as provider_doses_router
 from app.records import router as records_router
 
 app = FastAPI(title="Vaccination Tracker API")
@@ -17,6 +18,7 @@ app.include_router(children_router)
 app.include_router(records_router)
 app.include_router(access_parent_router)
 app.include_router(access_provider_router)
+app.include_router(provider_doses_router)
 
 
 @app.get("/")

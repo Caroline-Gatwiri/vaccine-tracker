@@ -145,3 +145,47 @@ def apply_intervals(doses: list[DoseState]) -> dict[int, date]:
             else:
                 reference = due
     return result
+
+
+INTERVAL_ALLOWANCE_DAYS = 4   # Part B: minimum interval of 4 weeks, with a 4-day allowance
+
+
+def check_dose_timing(
+    dob: date,
+    given_on: date,
+    offset_value: int,
+    offset_unit: str,
+    min_interval_days: int | None,
+    previous_given_on: date | None,
+) -> list[dict]:
+    """Warnings for a dose given too early (FR11). A warning never blocks recording.
+
+    - minimum age: the dose is given before the age in its rule
+    - minimum interval: the dose is given sooner after the previous dose than the
+      rule allows, counting the 4-day allowance from Part B
+    """
+    warnings = []
+
+    earliest_age = due_date_for(dob, offset_value, offset_unit)
+    if given_on < earliest_age:
+        warnings.append({
+            "code": "BELOW_MINIMUM_AGE",
+            "message": (
+                f"Given before the minimum age for this dose (earliest {earliest_age.isoformat()}). "
+                "The guidelines say a dose given too early may not be valid."
+            ),
+        })
+
+    if min_interval_days and previous_given_on is not None:
+        earliest_gap = previous_given_on + timedelta(days=min_interval_days - INTERVAL_ALLOWANCE_DAYS)
+        if given_on < earliest_gap:
+            days = (given_on - previous_given_on).days
+            warnings.append({
+                "code": "BELOW_MINIMUM_INTERVAL",
+                "message": (
+                    f"Given {days} days after the previous dose. The minimum interval is "
+                    f"{min_interval_days} days, with a {INTERVAL_ALLOWANCE_DAYS}-day allowance. "
+                    "The guidelines say a dose given too soon may not be valid."
+                ),
+            })
+    return warnings
