@@ -2,6 +2,8 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.access import parent_router as access_parent_router
+from app.access import provider_router as access_provider_router
 from app.account import router as account_router
 from app.auth import router as auth_router
 from app.children import router as children_router
@@ -13,10 +15,14 @@ app.include_router(auth_router)
 app.include_router(account_router)
 app.include_router(children_router)
 app.include_router(records_router)
+app.include_router(access_parent_router)
+app.include_router(access_provider_router)
+
 
 @app.get("/")
 def root():
     return {"service": "Vaccination Tracker API", "docs": "/docs", "health": "/health"}
+
 
 @app.get("/health")
 def health():
