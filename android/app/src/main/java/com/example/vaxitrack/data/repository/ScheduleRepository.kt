@@ -19,6 +19,12 @@ data class Dose(
     val source: String?,
 )
 
+data class HistoryChoice(
+    val recordId: Int,
+    val state: String,
+    val date: LocalDate? = null
+)
+
 data class Schedule(
     val overdue: List<Dose>,
     val upcoming: List<Dose>,
@@ -58,5 +64,13 @@ class ScheduleRepository(private val api: ApiService) {
         api.setHistory(
             childId,
             HistoryRequest(listOf(HistoryItemRequest(recordId, "not_given"))),
+        ).toSchedule()
+
+    suspend fun setHistory(childId: Int, choices: List<HistoryChoice>): Schedule =
+        api.setHistory(
+            childId,
+            HistoryRequest(
+                choices.map { HistoryItemRequest(it.recordId, it.state, it.date?.toString()) },
+            ),
         ).toSchedule()
 }

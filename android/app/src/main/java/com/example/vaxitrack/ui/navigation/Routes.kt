@@ -10,6 +10,10 @@ object Routes {
 
     const val SCHEDULE = "schedule/{childId}"
     fun scheduleFor(childId: Int) = "schedule/$childId"
+
+    const val HISTORY = "history/{childId}"
+
+    fun historyFor(childId: Int) = "history/$childId"
 }
 
 fun routeFor(role: String?): String = when (role) {

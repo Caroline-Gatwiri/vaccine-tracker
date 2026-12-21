@@ -22,7 +22,7 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddChildScreen(
-    onDone: () -> Unit,
+    onDone: (Int) -> Unit,
     onBack: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: AddChildViewModel = viewModel(factory = AddChildViewModel.Factory),
@@ -90,7 +90,7 @@ fun AddChildScreen(
                 Switch(checked = regional, onCheckedChange = { regional = it })
             }
 
-            Text("Doses that are already due start as Not sure.", style = MaterialTheme.typography.bodySmall)
+            Text("You will be asked about doses that are already due on the next screen.", style = MaterialTheme.typography.bodySmall)
 
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 

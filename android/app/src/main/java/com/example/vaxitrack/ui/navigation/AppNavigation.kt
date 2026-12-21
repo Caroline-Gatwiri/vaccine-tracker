@@ -13,6 +13,7 @@ import com.example.vaxitrack.ui.home.ProviderHomeScreen
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.example.vaxitrack.ui.schedule.ScheduleScreen
+import com.example.vaxitrack.ui.history.HistoryScreen
 
 @Composable
 fun AppNavigation(
@@ -52,7 +53,27 @@ fun AppNavigation(
         }
         composable(Routes.ADD_CHILD) {
             AddChildScreen(
-                onDone = { nav.popBackStack() },
+                onDone = { childId ->
+                    nav.navigate(Routes.historyFor(childId)) {
+                        popUpTo(Routes.ADD_CHILD) { inclusive = true }
+                    }
+                },
+                onBack = { nav.popBackStack() },
+                onSessionExpired = logout,
+            )
+        }
+        composable(
+            route = Routes.HISTORY,
+            arguments = listOf(navArgument("childId") { type = NavType.IntType }),
+        ) { entry ->
+            val childId = entry.arguments?.getInt("childId") ?: return@composable
+            HistoryScreen(
+                childId = childId,
+                onFinished = {
+                    nav.navigate(Routes.scheduleFor(childId)) {
+                        popUpTo(Routes.HISTORY) { inclusive = true }
+                    }
+                },
                 onBack = { nav.popBackStack() },
                 onSessionExpired = logout,
             )

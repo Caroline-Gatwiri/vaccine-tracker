@@ -24,12 +24,18 @@ android {
             // 10.0.2.2 is how the Android emulator reaches the API on your laptop
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/\"")
         }
+        create("staging") {
+            initWith(getByName("debug"))
+            buildConfigField("String", "API_BASE_URL", "\"https://vaccine-tracker-api-sno0.onrender.com/\"")
+        }
+
         release {
             buildConfigField("String", "API_BASE_URL", "\"https://vaccine-tracker-api-sno0.onrender.com/\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+
         }
     }
 

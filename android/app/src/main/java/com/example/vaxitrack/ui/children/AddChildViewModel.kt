@@ -27,7 +27,13 @@ class AddChildViewModel(private val repo: ChildrenRepository) : ViewModel() {
     private val _state = MutableStateFlow(AddChildUiState())
     val state: StateFlow<AddChildUiState> = _state
 
-    fun save(name: String, dob: LocalDate?, sex: String?, regional: Boolean, onSuccess: () -> Unit) {
+    fun save(
+        name: String,
+        dob: LocalDate?,
+        sex: String?,
+        regional: Boolean,
+        onSuccess: (Int) -> Unit
+    ) {
         val trimmed = name.trim()
         val error = when {
             trimmed.isEmpty() -> "Enter the child's name."
@@ -43,9 +49,9 @@ class AddChildViewModel(private val repo: ChildrenRepository) : ViewModel() {
         viewModelScope.launch {
             _state.value = AddChildUiState(loading = true)
             try {
-                repo.add(trimmed, dob, sex, regional)
+                val child = repo.add(trimmed, dob, sex, regional)
                 _state.value = AddChildUiState()
-                onSuccess()
+                onSuccess(child.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
