@@ -14,6 +14,7 @@ import com.example.vaxitrack.data.repository.ChildrenRepository
 import com.example.vaxitrack.data.repository.Dose
 import com.example.vaxitrack.data.repository.Schedule
 import com.example.vaxitrack.data.repository.ScheduleRepository
+import com.example.vaxitrack.reminders.ReminderScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -38,6 +39,7 @@ data class ChildrenUiState(
 class ChildrenListViewModel(
     private val repo: ChildrenRepository,
     private val schedules: ScheduleRepository,
+    private val reminders: ReminderScheduler,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ChildrenUiState())
     val state: StateFlow<ChildrenUiState> = _state
@@ -48,8 +50,9 @@ class ChildrenListViewModel(
             try {
                 val list = repo.list()
                 _state.update { it.copy(loading = false, children = list) }
-                val summaries = loadSummaries(list)
-                _state.update { it.copy(summaries = summaries) }
+                val loaded = loadSchedules(list)
+                updateReminders(list, loaded)
+                _state.update { s -> s.copy(summaries = loaded.mapValues { (_, schedule) -> schedule.toSummary() }) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -62,21 +65,36 @@ class ChildrenListViewModel(
         }
     }
 
-    private suspend fun loadSummaries(list: List<Child>): Map<Int, ChildSummary> = coroutineScope {
-        list.map { child -> async { child.id to summaryFor(child.id) } }
+    private suspend fun loadSchedules(list: List<Child>): Map<Int, Schedule> = coroutineScope {
+        list.map { child -> async { child.id to scheduleFor(child.id) } }
             .awaitAll()
-            .mapNotNull { (id, summary) -> summary?.let { id to it } }
+            .mapNotNull { (id, schedule) -> schedule?.let { id to it } }
             .toMap()
     }
 
-    // A failed summary is skipped: the card still shows without it
-    private suspend fun summaryFor(childId: Int): ChildSummary? = try {
-        schedules.schedule(childId).toSummary()
+    // A failed schedule is skipped: the card still shows without it
+    private suspend fun scheduleFor(childId: Int): Schedule? = try {
+        schedules.schedule(childId)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         null
     }
+
+    private fun updateReminders(list: List<Child>, loaded: Map<Int, Schedule>) {
+        val pairs = list.mapNotNull { child -> loaded[child.id]?.let { child to it } }
+        if (pairs.size == list.size) {
+            reminders.replaceAll(pairs) // everything loaded: also removes reminders of deleted children
+        } else {
+            pairs.forEach { (child, schedule) -> reminders.rescheduleChild(child, schedule) }
+        }
+    }
+
+    fun notificationsAsked(): Boolean = reminders.permissionAsked()
+
+    fun markNotificationsAsked() = reminders.markPermissionAsked()
+
+    fun testReminder() = reminders.scheduleTest()
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -85,6 +103,7 @@ class ChildrenListViewModel(
                 ChildrenListViewModel(
                     app.container.childrenRepository,
                     app.container.scheduleRepository,
+                    app.container.reminderScheduler,
                 )
             }
         }

@@ -13,6 +13,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import com.example.vaxitrack.data.repository.ChildrenRepository
 import java.util.concurrent.TimeUnit
 import com.example.vaxitrack.data.repository.ScheduleRepository
+import com.example.vaxitrack.reminders.ReminderScheduler
 
 class AppContainer(context: Context) {
     private val tokenStore = TokenStore(context)
@@ -36,4 +37,6 @@ class AppContainer(context: Context) {
     val childrenRepository = ChildrenRepository(api)
 
     val scheduleRepository = ScheduleRepository(api)
+
+    val reminderScheduler = ReminderScheduler(context.applicationContext)
 }

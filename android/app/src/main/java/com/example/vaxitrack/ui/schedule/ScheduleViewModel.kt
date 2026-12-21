@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import com.example.vaxitrack.reminders.ReminderScheduler
 
 enum class ScheduleTab(val label: String) {
     OVERDUE("Overdue"),
@@ -40,6 +41,7 @@ data class ScheduleUiState(
 class ScheduleViewModel(
     private val children: ChildrenRepository,
     private val schedules: ScheduleRepository,
+    private val reminders: ReminderScheduler,
     private val childId: Int,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ScheduleUiState())
@@ -56,6 +58,7 @@ class ScheduleViewModel(
             try {
                 val child = children.get(childId)
                 val schedule = schedules.schedule(childId)
+                reminders.rescheduleChild(child, schedule)
                 _state.update {
                     it.copy(
                         loading = false,
@@ -89,6 +92,7 @@ class ScheduleViewModel(
             _state.update { it.copy(busy = true, error = null) }
             try {
                 val schedule = block()
+                _state.value.child?.let { reminders.rescheduleChild(it, schedule) }
                 _state.update { it.copy(busy = false, schedule = schedule) }
             } catch (e: CancellationException) {
                 throw e
@@ -119,6 +123,7 @@ class ScheduleViewModel(
                 ScheduleViewModel(
                     app.container.childrenRepository,
                     app.container.scheduleRepository,
+                    app.container.reminderScheduler,
                     childId,
                 )
             }
