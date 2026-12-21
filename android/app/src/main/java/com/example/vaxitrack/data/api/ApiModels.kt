@@ -71,3 +71,30 @@ data class RecordRequest(
     val state: String,
     @SerializedName("administered_date") val administeredDate: String? = null,
 )
+
+data class CreatedCodeResponse(
+    @SerializedName("grant_id") val grantId: Int,
+    val code: String,
+    @SerializedName("expires_at") val expiresAt: String,
+)
+
+data class AccessCodeResponse(
+    @SerializedName("grant_id") val grantId: Int,
+    val status: String,
+    val code: String?,
+    @SerializedName("expires_at") val expiresAt: String,
+    @SerializedName("redeemed_at") val redeemedAt: String?,
+    @SerializedName("revoked_at") val revokedAt: String?,
+    @SerializedName("provider_name") val providerName: String?,
+    @SerializedName("facility_name") val facilityName: String?,
+)
+
+data class AccessLogResponse(
+    @SerializedName("log_id") val logId: Int,
+    val action: String,
+    val detail: String?,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("user_name") val userName: String?,
+    @SerializedName("user_role") val userRole: String?,
+    @SerializedName("facility_name") val facilityName: String?,
+)

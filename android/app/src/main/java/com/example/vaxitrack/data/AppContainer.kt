@@ -14,6 +14,7 @@ import com.example.vaxitrack.data.repository.ChildrenRepository
 import java.util.concurrent.TimeUnit
 import com.example.vaxitrack.data.repository.ScheduleRepository
 import com.example.vaxitrack.reminders.ReminderScheduler
+import com.example.vaxitrack.data.repository.AccessRepository
 
 class AppContainer(context: Context) {
     private val tokenStore = TokenStore(context)
@@ -39,4 +40,6 @@ class AppContainer(context: Context) {
     val scheduleRepository = ScheduleRepository(api)
 
     val reminderScheduler = ReminderScheduler(context.applicationContext)
+
+    val accessRepository = AccessRepository(api)
 }

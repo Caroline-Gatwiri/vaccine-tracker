@@ -14,6 +14,9 @@ object Routes {
     const val HISTORY = "history/{childId}"
 
     fun historyFor(childId: Int) = "history/$childId"
+
+    const val SHARE = "share/{childId}"
+    fun shareFor(childId: Int) = "share/$childId"
 }
 
 fun routeFor(role: String?): String = when (role) {

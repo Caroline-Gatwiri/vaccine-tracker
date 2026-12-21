@@ -6,6 +6,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiService {
     @POST("auth/register")
@@ -34,4 +35,16 @@ interface ApiService {
 
     @PATCH("records/{id}")
     suspend fun changeRecord(@Path("id") id: Int, @Body body: RecordRequest): ScheduleResponse
+
+    @POST("children/{id}/access-codes")
+    suspend fun createAccessCode(@Path("id") id: Int): CreatedCodeResponse
+
+    @GET("children/{id}/access-codes")
+    suspend fun accessCodes(@Path("id") id: Int): List<AccessCodeResponse>
+
+    @POST("access-codes/{id}/revoke")
+    suspend fun revokeAccessCode(@Path("id") id: Int)
+
+    @GET("children/{id}/access-log")
+    suspend fun accessLog(@Path("id") id: Int, @Query("limit") limit: Int): List<AccessLogResponse>
 }

@@ -26,6 +26,7 @@ import java.time.ZoneOffset
 fun ScheduleScreen(
     childId: Int,
     onBack: () -> Unit,
+    onShare: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: ScheduleViewModel = viewModel(
         key = "schedule_$childId",
@@ -42,6 +43,7 @@ fun ScheduleScreen(
             TopAppBar(
                 title = { Text(state.child?.name ?: "Schedule") },
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                actions = { TextButton(onClick = onShare) { Text("Share") } },
             )
         },
     ) { padding ->

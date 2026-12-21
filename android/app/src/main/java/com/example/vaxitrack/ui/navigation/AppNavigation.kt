@@ -14,6 +14,7 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.example.vaxitrack.ui.schedule.ScheduleScreen
 import com.example.vaxitrack.ui.history.HistoryScreen
+import com.example.vaxitrack.ui.share.ShareScreen
 
 @Composable
 fun AppNavigation(
@@ -84,6 +85,18 @@ fun AppNavigation(
         ) { entry ->
             val childId = entry.arguments?.getInt("childId") ?: return@composable
             ScheduleScreen(
+                childId = childId,
+                onShare = { nav.navigate(Routes.shareFor(childId)) },
+                onBack = { nav.popBackStack() },
+                onSessionExpired = logout,
+            )
+        }
+        composable(
+            route = Routes.SHARE,
+            arguments = listOf(navArgument("childId") { type = NavType.IntType }),
+        ) { entry ->
+            val childId = entry.arguments?.getInt("childId") ?: return@composable
+            ShareScreen(
                 childId = childId,
                 onBack = { nav.popBackStack() },
                 onSessionExpired = logout,
