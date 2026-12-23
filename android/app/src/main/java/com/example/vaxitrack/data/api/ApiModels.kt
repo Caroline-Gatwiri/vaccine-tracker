@@ -50,7 +50,43 @@ data class DoseResponse(
     val status: String,
     @SerializedName("administered_date") val administeredDate: String?,
     val source: String?,
+    @SerializedName("batch_number") val batchNumber: String? = null,
+    @SerializedName("facility_name") val facilityName: String? = null,
 )
+
+data class ChildSummaryResponse(
+    @SerializedName("child_id") val childId: Int,
+    val name: String,
+    @SerializedName("date_of_birth") val dateOfBirth: String,
+    val sex: String?,
+    @SerializedName("regional_vaccines_enabled") val regionalVaccinesEnabled: Boolean,
+)
+
+data class RedeemRequest(val code: String)
+
+data class GrantResponse(
+    val child: ChildSummaryResponse,
+    @SerializedName("access_expires_at") val accessExpiresAt: String,
+)
+
+data class ProviderChildResponse(
+    val child: ChildSummaryResponse,
+    @SerializedName("access_expires_at") val accessExpiresAt: String,
+    val schedule: ScheduleResponse,
+)
+
+data class RecordDoseRequest(
+    @SerializedName("record_id") val recordId: Int,
+    @SerializedName("administered_date") val administeredDate: String,
+    @SerializedName("batch_number") val batchNumber: String? = null,
+    val notes: String? = null,
+)
+
+data class WarningResponse(val code: String, val message: String)
+
+data class CheckResponse(val warnings: List<WarningResponse>)
+
+data class RecordDoseResponse(val warnings: List<WarningResponse>, val schedule: ScheduleResponse)
 
 data class ScheduleResponse(
     val overdue: List<DoseResponse>,

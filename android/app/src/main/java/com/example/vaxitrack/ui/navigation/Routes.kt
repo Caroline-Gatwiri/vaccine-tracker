@@ -17,6 +17,9 @@ object Routes {
 
     const val SHARE = "share/{childId}"
     fun shareFor(childId: Int) = "share/$childId"
+
+    const val PROVIDER_CHILD = "provider_child/{childId}"
+    fun providerChildFor(childId: Int) = "provider_child/$childId"
 }
 
 fun routeFor(role: String?): String = when (role) {

@@ -17,12 +17,8 @@ data class Dose(
     val status: String,
     val administeredDate: LocalDate?,
     val source: String?,
-)
-
-data class HistoryChoice(
-    val recordId: Int,
-    val state: String,
-    val date: LocalDate? = null
+    val batchNumber: String? = null,
+    val facilityName: String? = null,
 )
 
 data class Schedule(
@@ -32,7 +28,9 @@ data class Schedule(
     val notSure: List<Dose>,
 )
 
-private fun DoseResponse.toDose() = Dose(
+data class HistoryChoice(val recordId: Int, val state: String, val date: LocalDate? = null)
+
+internal fun DoseResponse.toDose() = Dose(
     recordId = recordId,
     vaccineName = vaccineName,
     category = category,
@@ -41,9 +39,11 @@ private fun DoseResponse.toDose() = Dose(
     status = status,
     administeredDate = administeredDate?.let { LocalDate.parse(it) },
     source = source,
+    batchNumber = batchNumber,
+    facilityName = facilityName,
 )
 
-private fun ScheduleResponse.toSchedule() = Schedule(
+internal fun ScheduleResponse.toSchedule() = Schedule(
     overdue = overdue.map { it.toDose() },
     upcoming = upcoming.map { it.toDose() },
     given = given.map { it.toDose() },

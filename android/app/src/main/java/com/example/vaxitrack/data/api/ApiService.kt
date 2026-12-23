@@ -47,4 +47,19 @@ interface ApiService {
 
     @GET("children/{id}/access-log")
     suspend fun accessLog(@Path("id") id: Int, @Query("limit") limit: Int): List<AccessLogResponse>
+
+    @POST("access/redeem")
+    suspend fun redeem(@Body body: RedeemRequest): GrantResponse
+
+    @GET("provider/grants")
+    suspend fun providerGrants(): List<GrantResponse>
+
+    @GET("provider/children/{id}")
+    suspend fun providerChild(@Path("id") id: Int): ProviderChildResponse
+
+    @POST("provider/children/{id}/doses/check")
+    suspend fun checkDose(@Path("id") id: Int, @Body body: RecordDoseRequest): CheckResponse
+
+    @POST("provider/children/{id}/doses")
+    suspend fun recordDose(@Path("id") id: Int, @Body body: RecordDoseRequest): RecordDoseResponse
 }
