@@ -189,3 +189,19 @@ def check_dose_timing(
                 ),
             })
     return warnings
+    
+
+def status_after_move(status: str, old_due: date, new_due: date, today: date) -> str:
+    """Status of a dose after its due date was recalculated.
+
+    - due today or later: pending, so it shows as upcoming
+    - was upcoming, now past due: not_sure, like any past-due dose (Appendix A3)
+    - marked not given (pending, already past due): stays pending, so still overdue
+    """
+    if status == "given":
+        return "given"
+    if new_due >= today:
+        return "pending"
+    if old_due >= today:
+        return "not_sure"
+    return status

@@ -11,6 +11,7 @@ from app.engine import (
     classify,
     due_date_for,
     plan_schedule,
+    status_after_move,
     today_in_kenya,
 )
 
@@ -75,19 +76,24 @@ def sync_child_schedule(
     dob: date,
     country_code: str,
     regional_enabled: bool,
+    remove_missing: bool = True,
 ) -> None:
     """Make the child's vaccination_records match the rules (does not commit).
 
     - missing doses are added
-    - doses that no longer apply are removed, unless they are marked given
-      (a recorded dose is never deleted)
+    - doses that no longer apply are removed, unless they are marked given or
+      belong to a series the child already started (an age cut-off is about
+      starting a vaccine, not finishing it)
+    - with remove_missing=False nothing is removed (used after marking a dose)
     - due dates are recalculated from the date of birth and from the dates
       earlier doses were given (minimum interval between doses)
+    - statuses follow the new due dates (see status_after_move)
     """
+    today = today_in_kenya()
     rules = {r.rule_id: r for r in load_rules(db, country_code)}
     planned = {
         p.rule_id: p
-        for p in plan_schedule(dob, list(rules.values()), regional_enabled, today_in_kenya())
+        for p in plan_schedule(dob, list(rules.values()), regional_enabled, today)
     }
     existing = {
         row["rule_id"]: row
@@ -100,26 +106,33 @@ def sync_child_schedule(
         ).mappings()
     }
 
-    # Doses that will exist afterwards: everything planned, plus given doses
-    keep = set(planned) | {
-        rule_id for rule_id, record in existing.items() if record["status"] == "given"
-    }
+    # Which doses will exist afterwards
+    if remove_missing:
+        given = {rule_id for rule_id, rec in existing.items() if rec["status"] == "given"}
+        started = {rules[rule_id].vaccine_code for rule_id in given if rule_id in rules}
+        rest_of_started_series = {
+            rule_id for rule_id in existing
+            if rule_id in rules
+            and rules[rule_id].vaccine_code in started
+            and rules[rule_id].status == "confirmed"
+            and (rules[rule_id].coverage == "national" or regional_enabled)
+        }
+        keep = set(planned) | given | rest_of_started_series
+    else:
+        keep = set(planned) | set(existing)
+
     states = []
     for rule_id in keep:
         rule = rules.get(rule_id)
         if rule is None:
             continue
-        if rule_id in planned:
-            nominal = planned[rule_id].due_date
-        else:
-            nominal = due_date_for(dob, rule.offset_value, rule.offset_unit)
         record = existing.get(rule_id)
         states.append(
             DoseState(
                 rule_id=rule_id,
                 vaccine_code=rule.vaccine_code,
                 dose_number=rule.dose_number,
-                nominal_due=nominal,
+                nominal_due=due_date_for(dob, rule.offset_value, rule.offset_unit),
                 min_interval_days=rule.min_interval_days,
                 status=record["status"] if record else planned[rule_id].status,
                 administered_date=record["administered_date"] if record else None,
@@ -133,14 +146,21 @@ def sync_child_schedule(
                 text("DELETE FROM vaccination_records WHERE record_id = :id"),
                 {"id": record["record_id"]},
             )
-        elif rule_id in due_dates and record["due_date"] != due_dates[rule_id]:
-            db.execute(
-                text("UPDATE vaccination_records SET due_date = :due WHERE record_id = :id"),
-                {"due": due_dates[rule_id], "id": record["record_id"]},
-            )
+        elif rule_id in due_dates:
+            due = due_dates[rule_id]
+            status = status_after_move(record["status"], record["due_date"], due, today)
+            if (due, status) != (record["due_date"], record["status"]):
+                db.execute(
+                    text(
+                        "UPDATE vaccination_records SET due_date = :due, status = :status "
+                        "WHERE record_id = :id"
+                    ),
+                    {"due": due, "status": status, "id": record["record_id"]},
+                )
 
-    for rule_id, plan in planned.items():
+    for rule_id in planned:
         if rule_id not in existing:
+            due = due_dates[rule_id]
             db.execute(
                 text(
                     "INSERT INTO vaccination_records (child_id, rule_id, due_date, status) "
@@ -149,8 +169,8 @@ def sync_child_schedule(
                 {
                     "child_id": child_id,
                     "rule_id": rule_id,
-                    "due": due_dates[rule_id],
-                    "status": plan.status,
+                    "due": due,
+                    "status": "not_sure" if due < today else "pending",
                 },
             )
 
@@ -170,6 +190,7 @@ def sync_child_schedule_by_id(db: Session, child_id: int) -> None:
         child["date_of_birth"],
         child["country_code"],
         child["regional_vaccines_enabled"],
+        remove_missing=False,
     )
 
 
@@ -214,3 +235,4 @@ def get_schedule(db: Session, child_id: int) -> ScheduleOut:
         )
         groups[classify(row["status"], row["due_date"], today)].append(item)
     return ScheduleOut(**groups)
+

@@ -311,10 +311,11 @@ def my_active_grants(
         text(
             """
             SELECT c.child_id, c.name, c.date_of_birth, c.sex, c.regional_vaccines_enabled,
-                   g.expires_at AS access_expires_at
+                   max(g.expires_at) AS access_expires_at
             FROM access_grants g JOIN children c ON c.child_id = g.child_id
             WHERE g.provider_id = :provider_id AND g.revoked_at IS NULL AND g.expires_at > now()
-            ORDER BY g.expires_at
+            GROUP BY c.child_id
+            ORDER BY access_expires_at
             """
         ),
         {"provider_id": user["user_id"]},
