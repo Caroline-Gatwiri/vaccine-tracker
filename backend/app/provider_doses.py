@@ -61,7 +61,7 @@ def evaluate(db: Session, child_id: int, provider_id: int, data: DoseIn) -> tupl
     record = db.execute(
         text(
             """
-            SELECT rec.record_id, rec.status, ub.role AS recorded_by_role,
+            SELECT rec.record_id, rec.status, rec.administered_date, ub.role AS recorded_by_role,
                    r.vaccine_id, r.dose_number, r.due_offset_value, r.due_offset_unit,
                    r.min_interval_days, v.code AS vaccine_code
             FROM vaccination_records rec
@@ -76,14 +76,10 @@ def evaluate(db: Session, child_id: int, provider_id: int, data: DoseIn) -> tupl
     if record is None:
         raise HTTPException(status_code=404, detail="Dose not found for this child")
 
-    # FR12: providers cannot edit parent history, and a recorded dose is not recorded twice
-    if record["status"] == "given":
-        if record["recorded_by_role"] == "provider":
-            raise HTTPException(status_code=409, detail="This dose has already been recorded")
-        raise HTTPException(
-            status_code=409,
-            detail="This dose was reported by the parent and cannot be changed by a provider",
-        )
+        # FR12: a provider may confirm or correct a dose the parent reported.
+    # A dose already recorded by a provider is not recorded twice.
+    if record["status"] == "given" and record["recorded_by_role"] != "parent":
+        raise HTTPException(status_code=409, detail="This dose has already been recorded")
 
     dob = db.execute(
         text("SELECT date_of_birth FROM children WHERE child_id = :child_id"),
@@ -167,6 +163,11 @@ def record_dose(
         },
     )
     detail = f"{record['vaccine_code']} dose {record['dose_number']} on {data.administered_date.isoformat()}"
+        if record["status"] == "given":     # the parent had reported this dose
+        if record["administered_date"] == data.administered_date:
+            detail += "; confirmed the parent's report"
+        else:
+            detail += f"; parent had reported {record['administered_date'].isoformat()}"
     if warnings:
         detail += f"; {len(warnings)} warning(s)"
     log_event(db, user["user_id"], child_id, "DOSE_RECORDED", detail)

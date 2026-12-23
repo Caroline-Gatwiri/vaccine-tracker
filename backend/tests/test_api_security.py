@@ -330,7 +330,6 @@ def test_provider_recorded_doses_are_protected(world):
     assert c.patch(f"/records/{opv0}", headers=world.A, json={"state": "given", "administered_date": str(world.dob)}).status_code == 200
     r = c.post(f"/provider/children/{cid}/doses", headers=world.P1, json={"record_id": bcg, "administered_date": str(world.dob), "batch_number": "T-1"})
     assert r.status_code == 200
-    assert c.post(f"/provider/children/{cid}/doses", headers=world.P1, json={"record_id": opv0, "administered_date": str(world.today)}).status_code == 409
     assert c.post(f"/provider/children/{cid}/doses", headers=world.P1, json={"record_id": bcg, "administered_date": str(world.today)}).status_code == 409
     assert c.patch(f"/records/{bcg}", headers=world.A, json={"state": "undo"}).status_code == 403
     assert c.put(f"/children/{cid}/history", headers=world.A, json={"items": [{"record_id": bcg, "state": "not_given"}]}).status_code == 403
