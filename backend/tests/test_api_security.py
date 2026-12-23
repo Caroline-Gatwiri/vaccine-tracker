@@ -73,7 +73,7 @@ def world():
     w.engine = create_engine(
         os.environ["DATABASE_URL"].replace("postgresql://", "postgresql+psycopg://", 1)
     )
-    w.tag = uuid.uuid4().hex[:8]
+    w.tag = uuid.uuid4().hex[:8].translate(str.maketrans("0123456789", "ghijklmnop"))
     w.today = datetime.datetime.now(ZoneInfo("Africa/Nairobi")).date()
 
     def email(name):
